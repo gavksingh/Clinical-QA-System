@@ -2,6 +2,17 @@
 
 A FastAPI backend that answers clinical and medical questions with accurate, cited answers sourced from **ClinicalTrials.gov API v2** and **PubMed E-utilities**, powered by **Google Gemini** (Vertex AI).
 
+## Live Demo
+
+| Service | URL |
+|---------|-----|
+| **Frontend (UI)** | [clinical-qa-frontend-ybn6xfzrsa-uc.a.run.app](https://clinical-qa-frontend-ybn6xfzrsa-uc.a.run.app) |
+| **Backend API** | [clinical-qa-backend-ybn6xfzrsa-uc.a.run.app](https://clinical-qa-backend-ybn6xfzrsa-uc.a.run.app) |
+| **API Docs (Swagger)** | [clinical-qa-backend-ybn6xfzrsa-uc.a.run.app/docs](https://clinical-qa-backend-ybn6xfzrsa-uc.a.run.app/docs) |
+| **Health Check** | [clinical-qa-backend-ybn6xfzrsa-uc.a.run.app/api/v1/health](https://clinical-qa-backend-ybn6xfzrsa-uc.a.run.app/api/v1/health) |
+
+> Deployed on **GCP Cloud Run** (us-central1) with Vertex AI Gemini free tier.
+
 ## Architecture
 
 ```
