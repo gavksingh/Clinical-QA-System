@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinical QA System</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232733;
+    --border: #2e3344;
+    --text: #e1e4ed;
+    --text-dim: #8b90a0;
+    --accent: #6c63ff;
+    --accent-glow: rgba(108, 99, 255, 0.15);
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --pubmed: #e879a0;
+    --ct: #60a5fa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #6c63ff, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .header p {
+    font-size: 15px;
+    color: var(--text-dim);
+  }
+
+  .status-bar {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  .status-dot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .status-dot .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
+  }
+
+  .status-dot .dot.loading { background: var(--yellow); animation: pulse 1s infinite; }
+  .status-dot .dot.error { background: var(--red); }
+
+  /* Search */
+  .search-section {
+    margin-bottom: 32px;
+  }
+
+  .search-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 6px;
+    display: flex;
+    gap: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .search-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 15px;
+    padding: 14px 16px;
+  }
+
+  .search-box input::placeholder { color: var(--text-dim); }
+
+  .search-box button {
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .search-box button:hover { opacity: 0.9; }
+  .search-box button:active { transform: scale(0.97); }
+  .search-box button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Filters */
+  .filters {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .filter-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .filter-chip:hover { border-color: var(--accent); color: var(--text); }
+  .filter-chip.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+
+  /* Example questions */
+  .examples {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .example-btn {
+    background: var(--surface2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .example-btn:hover { color: var(--text); border-color: var(--border); }
+
+  /* Loading */
+  .loading-section {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .loading-section.visible { display: block; }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: color 0.3s;
+  }
+
+  .step.active { color: var(--text); }
+  .step.done { color: var(--green); }
+
+  .step-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .step.active .step-icon { border-color: var(--accent); background: var(--accent-glow); }
+  .step.done .step-icon { border-color: var(--green); background: rgba(52, 211, 153, 0.1); }
+
+  /* Result */
+  .result-section {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .result-section.visible { display: block; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .result-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .result-header h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .confidence-badge {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .confidence-badge.high { background: rgba(52, 211, 153, 0.1); color: var(--green); }
+  .confidence-badge.medium { background: rgba(251, 191, 36, 0.1); color: var(--yellow); }
+  .confidence-badge.low { background: rgba(248, 113, 113, 0.1); color: var(--red); }
+
+  .answer-body {
+    padding: 24px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text);
+  }
+
+  .answer-body p { margin-bottom: 12px; }
+
+  .meta-bar {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .meta-item { display: flex; align-items: center; gap: 6px; }
+
+  /* Citations */
+  .citations-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .citations-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .citations-count {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .citation-item {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 14px;
+    transition: background 0.15s;
+  }
+
+  .citation-item:last-child { border-bottom: none; }
+  .citation-item:hover { background: var(--surface2); }
+
+  .citation-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-glow);
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .citation-content { flex: 1; min-width: 0; }
+
+  .citation-title {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+
+  .citation-title a {
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .citation-title a:hover { color: var(--accent); }
+
+  .citation-meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .source-tag {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .source-tag.clinicaltrials { background: rgba(96, 165, 250, 0.1); color: var(--ct); }
+  .source-tag.pubmed { background: rgba(232, 121, 160, 0.1); color: var(--pubmed); }
+
+  .citation-id {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'SF Mono', Monaco, monospace;
+  }
+
+  .citation-snippet {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Animations */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Error */
+  .error-msg {
+    background: rgba(248, 113, 113, 0.08);
+    border: 1px solid rgba(248, 113, 113, 0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: var(--red);
+    font-size: 13px;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>Clinical QA System</h1>
+    <p>Evidence-based answers from ClinicalTrials.gov and PubMed</p>
+    <div class="status-bar" id="statusBar">
+      <div class="status-dot"><span class="dot" id="dotDb"></span>Database</div>
+      <div class="status-dot"><span class="dot" id="dotCt"></span>ClinicalTrials.gov</div>
+      <div class="status-dot"><span class="dot" id="dotPm"></span>PubMed</div>
+      <div class="status-dot"><span class="dot" id="dotLlm"></span>Gemini AI</div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-section">
+    <div class="search-box">
+      <input type="text" id="questionInput" placeholder="Ask a clinical question..." autofocus>
+      <button id="askBtn" onclick="askQuestion()">Ask</button>
+    </div>
+    <div class="filters">
+      <span class="filter-chip active" data-source="both" onclick="setSource(this)">All Sources</span>
+      <span class="filter-chip" data-source="clinicaltrials" onclick="setSource(this)">ClinicalTrials.gov</span>
+      <span class="filter-chip" data-source="pubmed" onclick="setSource(this)">PubMed Only</span>
+    </div>
+    <div class="examples">
+      <button class="example-btn" onclick="fillExample(this)">Latest trials for metformin in type 2 diabetes?</button>
+      <button class="example-btn" onclick="fillExample(this)">Safety profile of immunotherapy for melanoma?</button>
+      <button class="example-btn" onclick="fillExample(this)">What is the efficacy of GLP-1 agonists for weight loss?</button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Loading -->
+  <div class="loading-section" id="loadingSection">
+    <div class="spinner"></div>
+    <div class="loading-steps">
+      <div class="step" id="step1"><div class="step-icon"></div>Parsing your question...</div>
+      <div class="step" id="step2"><div class="step-icon"></div>Searching ClinicalTrials.gov & PubMed...</div>
+      <div class="step" id="step3"><div class="step-icon"></div>Ranking and deduplicating sources...</div>
+      <div class="step" id="step4"><div class="step-icon"></div>Synthesizing answer with Gemini AI...</div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection">
+    <div class="result-card">
+      <div class="result-header">
+        <h2>Answer</h2>
+        <span class="confidence-badge" id="confidenceBadge"></span>
+      </div>
+      <div class="answer-body" id="answerBody"></div>
+      <div class="meta-bar" id="metaBar"></div>
+    </div>
+    <div class="citations-card">
+      <div class="citations-header">
+        <span>Sources & Citations</span>
+        <span class="citations-count" id="citationsCount"></span>
+      </div>
+      <div id="citationsList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let sourcePreference = 'both';
+
+// Health check on load
+(async () => {
+  try {
+    const r = await fetch('/api/v1/health');
+    const d = await r.json();
+    setDot('dotDb', d.database);
+    setDot('dotCt', d.clinicaltrials_api);
+    setDot('dotPm', d.pubmed_api);
+    setDot('dotLlm', 'ok');
+  } catch {
+    ['dotDb','dotCt','dotPm','dotLlm'].forEach(id => setDot(id, 'error'));
+  }
+})();
+
+function setDot(id, status) {
+  const dot = document.getElementById(id);
+  dot.className = 'dot' + (status === 'ok' ? '' : status === 'degraded' ? ' loading' : ' error');
+}
+
+function setSource(el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  sourcePreference = el.dataset.source;
+}
+
+function fillExample(btn) {
+  document.getElementById('questionInput').value = btn.textContent;
+  askQuestion();
+}
+
+document.getElementById('questionInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') askQuestion();
+});
+
+async function askQuestion() {
+  const input = document.getElementById('questionInput');
+  const question = input.value.trim();
+  if (!question || question.length < 5) return;
+
+  const btn = document.getElementById('askBtn');
+  btn.disabled = true;
+
+  // Hide previous results, show loading
+  document.getElementById('resultSection').classList.remove('visible');
+  document.getElementById('errorMsg').classList.remove('visible');
+  document.getElementById('loadingSection').classList.add('visible');
+
+  // Animate steps
+  const steps = ['step1','step2','step3','step4'];
+  steps.forEach(s => { document.getElementById(s).className = 'step'; });
+
+  let stepIdx = 0;
+  const stepTimer = setInterval(() => {
+    if (stepIdx > 0) document.getElementById(steps[stepIdx-1]).className = 'step done';
+    if (stepIdx < steps.length) document.getElementById(steps[stepIdx]).className = 'step active';
+    stepIdx++;
+    if (stepIdx > steps.length) clearInterval(stepTimer);
+  }, 2500);
+
+  try {
+    const body = { question };
+    if (sourcePreference !== 'both') {
+      body.filters = { source_preference: sourcePreference };
+    }
+
+    const resp = await fetch('/api/v1/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    clearInterval(stepTimer);
+    steps.forEach(s => { document.getElementById(s).className = 'step done'; });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Request failed');
+    }
+
+    const data = await resp.json();
+    await new Promise(r => setTimeout(r, 400));
+    showResult(data);
+  } catch (err) {
+    clearInterval(stepTimer);
+    document.getElementById('loadingSection').classList.remove('visible');
+    const errorEl = document.getElementById('errorMsg');
+    errorEl.textContent = err.message;
+    errorEl.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showResult(data) {
+  document.getElementById('loadingSection').classList.remove('visible');
+
+  // Confidence
+  const badge = document.getElementById('confidenceBadge');
+  badge.textContent = data.confidence + ' confidence';
+  badge.className = 'confidence-badge ' + data.confidence;
+
+  // Answer - convert [1] references to styled spans
+  let answerHtml = escapeHtml(data.answer)
+    .replace(/\[(\d+)\]/g, '<span style="color:var(--accent);font-weight:600;font-size:12px;vertical-align:super">[$1]</span>')
+    .split('\n\n').map(p => '<p>' + p + '</p>').join('');
+  document.getElementById('answerBody').innerHTML = answerHtml;
+
+  // Meta
+  const m = data.metadata;
+  document.getElementById('metaBar').innerHTML = `
+    <div class="meta-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${(m.processing_time_ms / 1000).toFixed(1)}s</div>
+    <div class="meta-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>${m.total_sources_found} sources found</div>
+    <div class="meta-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>${m.sources_queried.join(', ')}</div>
+  `;
+
+  // Citations
+  document.getElementById('citationsCount').textContent = data.citations.length + ' sources';
+  const list = document.getElementById('citationsList');
+  list.innerHTML = data.citations.map(c => `
+    <div class="citation-item">
+      <div class="citation-num">${c.id}</div>
+      <div class="citation-content">
+        <div class="citation-title"><a href="${escapeHtml(c.url)}" target="_blank">${escapeHtml(c.title)}</a></div>
+        <div class="citation-meta">
+          <span class="source-tag ${c.source}">${c.source === 'clinicaltrials' ? 'ClinicalTrials.gov' : 'PubMed'}</span>
+          <span class="citation-id">${escapeHtml(c.identifier)}</span>
+        </div>
+        ${c.snippet ? '<div class="citation-snippet">' + escapeHtml(c.snippet) + '</div>' : ''}
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('resultSection').classList.add('visible');
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>
